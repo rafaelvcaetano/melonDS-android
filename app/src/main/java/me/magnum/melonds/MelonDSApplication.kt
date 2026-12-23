@@ -21,6 +21,7 @@ import javax.inject.Inject
 class MelonDSApplication : Application(), Configuration.Provider {
     companion object {
         const val NOTIFICATION_CHANNEL_ID_BACKGROUND_TASKS = "channel_cheat_importing"
+        const val NOTIFICATION_CHANNEL_ID_PASSIVE_WIFI_SCAN = "channel_passive_wifi_scan"
 
         init {
             System.loadLibrary("melonDS-android-frontend")
@@ -45,8 +46,13 @@ class MelonDSApplication : Application(), Configuration.Provider {
             .setName(getString(R.string.notification_channel_background_tasks))
             .build()
 
+        val passiveWifiChannel = NotificationChannelCompat.Builder(NOTIFICATION_CHANNEL_ID_PASSIVE_WIFI_SCAN, NotificationManagerCompat.IMPORTANCE_LOW)
+            .setName(getString(R.string.notification_channel_passive_wifi_scan))
+            .build()
+
         val notificationManager = NotificationManagerCompat.from(this)
         notificationManager.createNotificationChannel(defaultChannel)
+        notificationManager.createNotificationChannel(passiveWifiChannel)
     }
 
     @OptIn(DelicateCoroutinesApi::class)

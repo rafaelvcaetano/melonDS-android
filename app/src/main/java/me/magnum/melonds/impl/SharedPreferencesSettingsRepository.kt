@@ -27,6 +27,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import me.magnum.melonds.common.uridelegates.UriHandler
+import me.magnum.melonds.common.wifi.WifiScanPreferences
 import me.magnum.melonds.domain.model.AudioBitrate
 import me.magnum.melonds.domain.model.AudioInterpolation
 import me.magnum.melonds.domain.model.AudioLatency
@@ -285,6 +286,14 @@ class SharedPreferencesSettingsRepository(
     override fun isJitEnabled(): Boolean {
         val defaultJitEnabled = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
         return preferences.getBoolean("enable_jit", defaultJitEnabled)
+    }
+
+    override fun isPassiveWifiScanEnabled(): Boolean {
+        return preferences.getBoolean(WifiScanPreferences.ENABLE_PASSIVE_WIFI_SCAN, false)
+    }
+
+    override fun shouldIncludeNon24GhzWifi(): Boolean {
+        return preferences.getBoolean(WifiScanPreferences.INCLUDE_NON_24GHZ, false)
     }
 
     override fun getVideoRenderer(): Flow<VideoRenderer> {

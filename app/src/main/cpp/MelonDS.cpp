@@ -196,6 +196,18 @@ namespace MelonDSAndroid
             instance->updateMotionData(ax, ay, az, rx, ry, rz);
     }
 
+    void setScannedAPs(const std::vector<melonDS::ScannedAP>& aps)
+    {
+        if (instance)
+            instance->setScannedAPs(aps);
+    }
+
+    void setPassiveWifiScanEnabled(bool enabled)
+    {
+        if (instance)
+            instance->setPassiveWifiScanEnabled(enabled);
+    }
+
     void start()
     {
         startAudio();

@@ -15,6 +15,30 @@
             app:iconSpaceReserved="false"
             android:fragment="me.magnum.melonds.ui.settings.fragments.CustomFirmwarePreferencesFragment" />
 
+    <PreferenceCategory android:title="@string/category_wireless">
+        <SwitchPreference
+                android:key="enable_passive_wifi_scan"
+                android:title="@string/enable_passive_wifi_scan"
+                android:summary="@string/enable_passive_wifi_scan_summary"
+                app:iconSpaceReserved="false"
+                android:defaultValue="false" />
+
+        <SwitchPreference
+                android:key="passive_wifi_include_non_24ghz"
+                android:title="@string/passive_wifi_include_non_24ghz"
+                android:summary="@string/passive_wifi_include_non_24ghz_summary"
+                android:dependency="enable_passive_wifi_scan"
+                app:iconSpaceReserved="false"
+                android:defaultValue="false" />
+
+        <Preference
+                android:key="passive_wifi_scan_info"
+                android:title="@string/passive_wifi_scan_info_title"
+                android:summary="@string/passive_wifi_scan_info_summary"
+                android:selectable="false"
+                app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <SwitchPreference
             android:key="enable_jit"
             android:title="@string/enable_jit"

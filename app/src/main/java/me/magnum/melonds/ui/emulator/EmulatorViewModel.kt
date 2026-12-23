@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import me.magnum.melonds.MelonEmulator
 import me.magnum.melonds.common.romprocessors.RomFileProcessorFactory
 import me.magnum.melonds.common.runtime.ScreenshotFrameBufferProvider
+import me.magnum.melonds.common.wifi.WifiHotspotScanner
 import me.magnum.melonds.domain.model.Cheat
 import me.magnum.melonds.domain.model.ConsoleType
 import me.magnum.melonds.domain.model.FpsCounterPosition
@@ -113,6 +114,7 @@ class EmulatorViewModel @Inject constructor(
     private val emulatorManager: EmulatorManager,
     private val emulatorSession: EmulatorSession,
     private val retroAchievementsSubmissionHandler: RetroAchievementsSubmissionHandler,
+    private val wifiHotspotScanner: WifiHotspotScanner,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -265,6 +267,7 @@ class EmulatorViewModel @Inject constructor(
                     _toastEvent.tryEmit(ToastEvent.GbaLoadFailed)
                 }
                 _emulatorState.value = EmulatorState.RunningRom(rom)
+                wifiHotspotScanner.setEmulationRunning(true)
                 startTrackingFps()
                 startTrackingPlayTime(rom)
             }
@@ -290,6 +293,7 @@ class EmulatorViewModel @Inject constructor(
                     }
                     FirmwareLaunchResult.LaunchSuccessful -> {
                         _emulatorState.value = EmulatorState.RunningFirmware(consoleType)
+                        wifiHotspotScanner.setEmulationRunning(true)
                         startTrackingFps()
                     }
                 }
@@ -333,6 +337,7 @@ class EmulatorViewModel @Inject constructor(
                 }
             }
 
+            wifiHotspotScanner.refreshSettings()
             dispatchSessionUpdateActions(sessionUpdateActions)
         }
     }
@@ -374,6 +379,38 @@ class EmulatorViewModel @Inject constructor(
     fun resumeEmulator() {
         sessionCoroutineScope.launch {
             emulatorManager.resumeEmulator()
+            wifiHotspotScanner.refreshSettings()
+        }
+    }
+
+    fun shouldKeepRunningInBackground(): Boolean {
+        return wifiHotspotScanner.isEmulationRunning() && wifiHotspotScanner.isPassiveScanEnabledAndReady()
+    }
+
+    fun startBackgroundWifiScanService() {
+        if (shouldKeepRunningInBackground()) {
+            wifiHotspotScanner.startBackgroundService()
+        }
+    }
+
+    fun stopBackgroundWifiScanService() {
+        wifiHotspotScanner.stopBackgroundService()
+    }
+
+    fun onLidStateChanged(closed: Boolean) {
+        if (closed && shouldKeepRunningInBackground()) {
+            wifiHotspotScanner.startBackgroundService()
+        } else if (!closed) {
+            wifiHotspotScanner.stopBackgroundService()
+        }
+    }
+
+    fun onAppMovedToBackground() {
+        if (shouldKeepRunningInBackground()) {
+            wifiHotspotScanner.startBackgroundService()
+            resumeEmulator()
+        } else {
+            wifiHotspotScanner.stopBackgroundService()
         }
     }
 
@@ -399,11 +436,15 @@ class EmulatorViewModel @Inject constructor(
         viewModelScope.launch {
             _achievementsEvent.emit(RAEventUi.Reset)
         }
+        wifiHotspotScanner.setEmulationRunning(false)
+        wifiHotspotScanner.stopBackgroundService()
         emulatorManager.stopEmulator()
         screenshotFrameBufferProvider.clearBuffer()
     }
 
     private fun stopEmulatorAndExit() {
+        wifiHotspotScanner.setEmulationRunning(false)
+        wifiHotspotScanner.stopBackgroundService()
         emulatorManager.stopEmulator()
         _uiEvent.tryEmit(EmulatorUiEvent.CloseEmulator)
     }
@@ -1042,6 +1083,8 @@ class EmulatorViewModel @Inject constructor(
     override fun onCleared() {
         super.onCleared()
         sessionCoroutineScope.cancel()
+        wifiHotspotScanner.setEmulationRunning(false)
+        wifiHotspotScanner.stopBackgroundService()
         emulatorManager.cleanEmulator()
     }
 

@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <string>
+#include <vector>
 #include "Args.h"
 #include "Configuration.h"
 #include "NDS.h"
@@ -14,6 +15,7 @@
 #include "renderer/ScreenshotRenderer.h"
 #include "retroachievements/RetroAchievementsManager.h"
 #include "net/Net.h"
+#include "WifiAP.h"
 
 using namespace melonDS;
 
@@ -43,6 +45,8 @@ public:
 
     void updateMotionData(float ax, float ay, float az, float rx, float ry, float rz);
     float getMotionData(MotionQueryType type);
+    void setScannedAPs(const std::vector<melonDS::ScannedAP>& aps);
+    void setPassiveWifiScanEnabled(bool enabled);
     void touchScreen(u16 x, u16 y);
     void releaseScreen();
     void pressKey(u32 key);

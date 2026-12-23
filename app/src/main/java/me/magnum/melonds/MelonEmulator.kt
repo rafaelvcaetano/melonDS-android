@@ -138,4 +138,14 @@ object MelonEmulator {
     external fun updateEmulatorConfiguration(emulatorConfiguration: EmulatorConfiguration)
 
     external fun updateMotionData(ax: Float, ay: Float, az: Float, rx: Float, ry: Float, rz: Float)
+
+    external fun nativeSetPassiveWifiScanEnabled(enabled: Boolean)
+
+    external fun nativeUpdateScannedAPs(
+        bssids: Array<ByteArray>,
+        ssids: Array<String>,
+        channels: IntArray,
+        rssis: IntArray,
+        encrypted: BooleanArray,
+    )
 }

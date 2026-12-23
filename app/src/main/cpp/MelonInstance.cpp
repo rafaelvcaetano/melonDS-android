@@ -436,6 +436,18 @@ float MelonInstance::getMotionData(MotionQueryType type)
     return motionData[type].load(std::memory_order_relaxed);
 }
 
+void MelonInstance::setScannedAPs(const std::vector<melonDS::ScannedAP>& aps)
+{
+    if (nds)
+        nds->Wifi.SetScannedAPs(aps);
+}
+
+void MelonInstance::setPassiveWifiScanEnabled(bool enabled)
+{
+    if (nds)
+        nds->Wifi.SetPassiveScanEnabled(enabled);
+}
+
 void MelonInstance::touchScreen(u16 x, u16 y)
 {
     nds->TouchScreen(x, y);

@@ -3,6 +3,8 @@
 #include <jni.h>
 #include <string>
 #include <sstream>
+#include <cstring>
+#include <vector>
 #include <stdlib.h>
 #include <pthread.h>
 #include <unistd.h>
@@ -19,6 +21,7 @@
 #include "MelonDSAndroidConfiguration.h"
 #include "MelonDSAndroidCameraHandler.h"
 #include "RetroAchievementsMapper.h"
+#include "WifiAP.h"
 #include "performancehint/ThreadSafePerformanceHintSession.h"
 #include "performancehint/PerformanceHintManagerFactory.h"
 
@@ -504,6 +507,119 @@ JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_updateMotionData(JNIEnv* env, jobject thiz, jfloat ax, jfloat ay, jfloat az, jfloat rx, jfloat ry, jfloat rz)
 {
     MelonDSAndroid::updateMotionData(ax, ay, az, rx, ry, rz);
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_nativeSetPassiveWifiScanEnabled(JNIEnv* env, jobject thiz, jboolean enabled)
+{
+    MelonDSAndroid::setPassiveWifiScanEnabled(enabled == JNI_TRUE);
+}
+
+JNIEXPORT void JNICALL
+Java_me_magnum_melonds_MelonEmulator_nativeUpdateScannedAPs(JNIEnv* env, jobject thiz, jobjectArray bssidArray, jobjectArray ssidArray, jintArray channelArray, jintArray rssiArray, jbooleanArray encryptedArray)
+{
+    if (bssidArray == nullptr || ssidArray == nullptr || channelArray == nullptr || rssiArray == nullptr || encryptedArray == nullptr)
+        return;
+
+    jsize count = env->GetArrayLength(bssidArray);
+    if (env->GetArrayLength(ssidArray) != count ||
+        env->GetArrayLength(channelArray) != count ||
+        env->GetArrayLength(rssiArray) != count ||
+        env->GetArrayLength(encryptedArray) != count)
+        return;
+
+    if (count <= 0)
+    {
+        MelonDSAndroid::setScannedAPs(std::vector<melonDS::ScannedAP>());
+        return;
+    }
+
+    std::vector<jint> channels(count);
+    std::vector<jint> rssis(count);
+    std::vector<jboolean> encrypted(count);
+    env->GetIntArrayRegion(channelArray, 0, count, channels.data());
+    env->GetIntArrayRegion(rssiArray, 0, count, rssis.data());
+    env->GetBooleanArrayRegion(encryptedArray, 0, count, encrypted.data());
+    if (env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+        return;
+    }
+
+    std::vector<melonDS::ScannedAP> aps;
+    aps.reserve(count);
+
+    for (jsize i = 0; i < count; i++)
+    {
+        jbyteArray bssidBytes = (jbyteArray) env->GetObjectArrayElement(bssidArray, i);
+        jstring ssidString = (jstring) env->GetObjectArrayElement(ssidArray, i);
+
+        if (bssidBytes == nullptr || ssidString == nullptr)
+        {
+            if (bssidBytes != nullptr) env->DeleteLocalRef(bssidBytes);
+            if (ssidString != nullptr) env->DeleteLocalRef(ssidString);
+            continue;
+        }
+
+        if (env->GetArrayLength(bssidBytes) != 6)
+        {
+            env->DeleteLocalRef(bssidBytes);
+            env->DeleteLocalRef(ssidString);
+            continue;
+        }
+
+        jbyte bssid[6];
+        env->GetByteArrayRegion(bssidBytes, 0, 6, bssid);
+        if (env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+            env->DeleteLocalRef(bssidBytes);
+            env->DeleteLocalRef(ssidString);
+            continue;
+        }
+
+        const char* ssidChars = env->GetStringUTFChars(ssidString, nullptr);
+        if (ssidChars == nullptr)
+        {
+            if (env->ExceptionCheck())
+                env->ExceptionClear();
+            env->DeleteLocalRef(bssidBytes);
+            env->DeleteLocalRef(ssidString);
+            continue;
+        }
+
+        melonDS::ScannedAP ap {};
+        for (int b = 0; b < 6; b++)
+            ap.BSSID[b] = (u8) (bssid[b] & 0xFF);
+
+        size_t ssidLen = strlen(ssidChars);
+        if (ssidLen > 32)
+            ssidLen = 32;
+        ap.SSIDLen = (u8) ssidLen;
+        if (ssidLen > 0)
+            memcpy(ap.SSID, ssidChars, ssidLen);
+        ap.SSID[ssidLen] = '\0';
+
+        jint channel = channels[i];
+        if (channel < 1) channel = 1;
+        if (channel > 13) channel = 13;
+        ap.Channel = (u8) channel;
+
+        jint rssi = rssis[i];
+        if (rssi < -128) rssi = -128;
+        if (rssi > 127) rssi = 127;
+        ap.RSSI = (s8) rssi;
+
+        ap.Encrypted = encrypted[i] == JNI_TRUE;
+
+        env->ReleaseStringUTFChars(ssidString, ssidChars);
+        env->DeleteLocalRef(bssidBytes);
+        env->DeleteLocalRef(ssidString);
+
+        aps.push_back(ap);
+    }
+
+    MelonDSAndroid::setScannedAPs(aps);
 }
 
 JNIEXPORT jboolean JNICALL
