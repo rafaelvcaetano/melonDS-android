@@ -195,6 +195,7 @@ class EmulatorActivity : AppCompatActivity() {
     private lateinit var mainScreenRenderer: DSRenderer
     private lateinit var melonTouchHandler: MelonTouchHandler
     private lateinit var nativeInputListener: INativeInputListener
+    private var lidClosed = false
     private val frontendInputHandler = object : FrontendInputHandler() {
         var fastForwardEnabled = false
             private set
@@ -321,7 +322,10 @@ class EmulatorActivity : AppCompatActivity() {
         emulatorMotionManager = EmulatorMotionManager(this, lifecycleScope, connectedControllerManager)
         frameRenderCoordinator = FrameRenderCoordinator()
         choreographerFrameRenderer = ChoreographerFrameRendererFactory.createFrameRenderer(frameRenderCoordinator)
-        melonTouchHandler = MelonTouchHandler()
+        melonTouchHandler = MelonTouchHandler { closed ->
+            lidClosed = closed
+            viewModel.onLidStateChanged(closed)
+        }
         mainScreenRenderer = DSRenderer(this)
         binding.surfaceMain.apply {
             setRenderer(mainScreenRenderer)
@@ -616,6 +620,9 @@ class EmulatorActivity : AppCompatActivity() {
                 appForegroundStateObserver.onAppMovedToBackgroundEvent.collect {
                     presentation?.dismiss()
                     presentation = null
+                    if (!isChangingConfigurations) {
+                        viewModel.onAppMovedToBackground()
+                    }
                 }
             }
         }
@@ -723,6 +730,10 @@ class EmulatorActivity : AppCompatActivity() {
         super.onResume()
         choreographerFrameRenderer.startRendering()
         emulatorMotionManager.resume()
+
+        if (!lidClosed) {
+            viewModel.stopBackgroundWifiScanService()
+        }
 
         if (!activeOverlays.hasActiveOverlays()) {
             disableScreenTimeOut()
@@ -1018,6 +1029,9 @@ class EmulatorActivity : AppCompatActivity() {
         enableScreenTimeOut()
         choreographerFrameRenderer.stopRendering()
         emulatorMotionManager.pause()
+        if (viewModel.shouldKeepRunningInBackground()) {
+            viewModel.startBackgroundWifiScanService()
+        }
         viewModel.pauseEmulator(false)
     }
 
@@ -1037,6 +1051,13 @@ class EmulatorActivity : AppCompatActivity() {
         getSystemService<InputManager>()?.unregisterInputDeviceListener(connectedControllerManager)
         connectedControllerManager.stopTrackingControllers()
         frameRenderCoordinator.removeSurface(binding.surfaceMain)
+
+        val changingConfigurations = isChangingConfigurations
+        handler.post {
+            if (!changingConfigurations && appForegroundStateObserver.isAppInForeground && !lidClosed) {
+                viewModel.stopBackgroundWifiScanService()
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -1044,5 +1065,8 @@ class EmulatorActivity : AppCompatActivity() {
         emulatorMotionManager.stop()
         frameRenderCoordinator.stop()
         presentation?.dismiss()
+        if (isFinishing) {
+            viewModel.stopBackgroundWifiScanService()
+        }
     }
 }

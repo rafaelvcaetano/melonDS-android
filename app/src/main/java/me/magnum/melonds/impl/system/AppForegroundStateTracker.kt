@@ -12,7 +12,11 @@ class AppForegroundStateTracker : AppForegroundStateObserver {
 
     override val onAppMovedToBackgroundEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
+    @Volatile
     private var foregroundActivities = 0
+
+    override val isAppInForeground: Boolean
+        get() = foregroundActivities > 0
 
     private val activityLifecycleCallback = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
@@ -50,4 +54,5 @@ class AppForegroundStateTracker : AppForegroundStateObserver {
 
 interface AppForegroundStateObserver {
     val onAppMovedToBackgroundEvent: Flow<Unit>
+    val isAppInForeground: Boolean
 }

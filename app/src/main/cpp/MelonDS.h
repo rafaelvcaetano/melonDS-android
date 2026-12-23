@@ -13,6 +13,7 @@
 #include "retroachievements/RALeaderboard.h"
 #include "renderer/FrameQueue.h"
 #include "types.h"
+#include "WifiAP.h"
 #include "../GPU.h"
 #include <android/asset_manager.h>
 
@@ -59,6 +60,8 @@ namespace MelonDSAndroid {
     extern void pressKey(u32 key);
     extern void releaseKey(u32 key);
     extern void updateMotionData(float ax, float ay, float az, float rx, float ry, float rz);
+    extern void setScannedAPs(const std::vector<melonDS::ScannedAP>& aps);
+    extern void setPassiveWifiScanEnabled(bool enabled);
     extern void start();
     extern u32 loop();
     extern Frame* getPresentationFrame(std::optional<std::chrono::time_point<std::chrono::steady_clock>> deadline);
