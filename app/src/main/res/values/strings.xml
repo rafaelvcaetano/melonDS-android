@@ -323,6 +323,7 @@
     <string name="rom_settings">Rom settings</string> <!-- Accessibility string. Should not use acronyms -->
     <string name="label_rom_config_console">Boot system</string>
     <string name="label_rom_config_custom_name">ROM display name</string>
+    <string name="manage_cheats">Manage Cheats</string>
     <string name="label_rom_config_gba_slot">GBA slot</string>
     <string name="label_rom_config_gba_rom_path">GBA ROM path</string>
     <string name="label_rom_config_gba_save_path">GBA save path</string>

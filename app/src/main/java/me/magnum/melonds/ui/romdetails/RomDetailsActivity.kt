@@ -6,20 +6,31 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.magnum.melonds.common.romprocessors.RomFileProcessorFactory
 import me.magnum.melonds.domain.model.ConsoleType
 import me.magnum.melonds.domain.model.rom.Rom
 import me.magnum.melonds.ui.common.rom.EmulatorLaunchValidatorDelegate
 import me.magnum.melonds.ui.emulator.EmulatorActivity
+import me.magnum.melonds.parcelables.RomInfoParcelable
+import me.magnum.melonds.ui.cheats.CheatsActivity
 import me.magnum.melonds.ui.romdetails.ui.RomDetailsScreen
 import me.magnum.melonds.ui.theme.MelonTheme
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class RomDetailsActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var romFileProcessorFactory: RomFileProcessorFactory
 
     companion object {
         const val KEY_ROM = "rom"
@@ -69,6 +80,18 @@ class RomDetailsActivity : AppCompatActivity() {
                     },
                     onRomConfigUpdate = {
                         romDetailsViewModel.onRomConfigUpdateEvent(it)
+                    },
+                    onManageCheats = {
+                        lifecycleScope.launch {
+                            val romInfo = withContext(Dispatchers.IO) {
+                                romFileProcessorFactory.getFileRomProcessorForDocument(rom.uri)?.getRomInfo(rom)
+                            }
+                            if (romInfo != null) {
+                                val intent = Intent(this@RomDetailsActivity, CheatsActivity::class.java)
+                                    .putExtra(CheatsActivity.KEY_ROM_INFO, RomInfoParcelable.fromRomInfo(romInfo))
+                                startActivity(intent)
+                            }
+                        }
                     },
                     onRetroAchievementsLogin = { username, password ->
                         romRetroAchievementsViewModel.login(username, password)

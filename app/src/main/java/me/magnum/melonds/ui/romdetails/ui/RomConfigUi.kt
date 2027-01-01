@@ -55,6 +55,7 @@ fun RomConfigUi(
     rom: Rom,
     romConfigUiState: RomConfigUiState,
     onConfigUpdate: (RomConfigUpdateEvent) -> Unit,
+    onManageCheats: () -> Unit,
 ) {
     when (romConfigUiState) {
         is RomConfigUiState.Loading -> Loading(modifier.padding(contentPadding))
@@ -64,6 +65,7 @@ fun RomConfigUi(
             rom = rom,
             romConfig = romConfigUiState.romConfigUiModel,
             onConfigUpdate = onConfigUpdate,
+            onManageCheats = onManageCheats,
         )
     }
 }
@@ -85,6 +87,7 @@ private fun Content(
     rom: Rom,
     romConfig: RomConfigUiModel,
     onConfigUpdate: (RomConfigUpdateEvent) -> Unit,
+    onManageCheats: () -> Unit,
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState())
@@ -111,6 +114,12 @@ private fun Content(
             onDelete = {
                 onConfigUpdate(RomConfigUpdateEvent.CustomNameUpdate(null))
             },
+        )
+
+        ActionLauncherItem(
+            name = stringResource(id = R.string.manage_cheats),
+            value = stringResource(id = R.string.cheats),
+            onLaunchAction = onManageCheats,
         )
 
         val consoleOptions = stringArrayResource(id = R.array.game_runtime_console_type_options)
@@ -227,6 +236,7 @@ private fun PreviewRomConfigUi() {
                 ),
             ),
             onConfigUpdate = { },
+            onManageCheats = { },
         )
     }
 }
